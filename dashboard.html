@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FEMRO Warehouse Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 18px;
+      letter-spacing: 0.3px;
+    }
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.ok { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.bad { background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .col {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    /* Form controls */
+    .row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .row:last-child { margin-bottom: 0; }
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .field { flex: 1; }
+    select, input[type="text"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+    button {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #082f49;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { filter: brightness(1.08); }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.sm {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    .feedback {
+      font-size: 12px;
+      min-height: 18px;
+      margin-top: 6px;
+    }
+    .feedback.ok { color: var(--green); }
+    .feedback.err { color: var(--red); }
+
+    /* Grid map */
+    .map-wrap {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    svg#gridMap {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Bot cards */
+    .bots-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .bot-card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .bot-card.offline { opacity: 0.55; }
+    .bot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .bot-name { font-weight: 700; font-size: 15px; }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge.idle { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+    .badge.busy { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.charging { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge.offline { background: rgba(148, 163, 184, 0.16); color: var(--muted); }
+    .badge.pending { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+    .badge.in_progress { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
+    .badge.delivered { background: rgba(34, 197, 94, 0.16); color: var(--green); }
+
+    .bot-meta {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .bar-bg {
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--green);
+      transition: width 0.25s ease;
+    }
+    .bar-fill.warn { background: var(--amber); }
+    .bar-fill.crit { background: var(--red); }
+
+    /* Tables & logs */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .table-scroll {
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .log-list {
+      max-height: 240px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .log-item {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.6);
+      display: flex;
+      gap: 8px;
+    }
+    .log-item:last-child { border-bottom: none; }
+    .log-time { color: var(--muted); flex-shrink: 0; }
+    .log-kind { font-weight: 700; min-width: 72px; flex-shrink: 0; }
+    .kind-JOB { color: var(--purple); }
+    .kind-CLAIM { color: var(--accent); }
+    .kind-DELIVERED { color: var(--green); }
+    .kind-ALERT { color: var(--red); }
+    .kind-SYSTEM { color: var(--amber); }
+    .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">FEMRO Warehouse Control</div>
+    <div class="status-row">
+      <div class="pill">
+        <span id="mqttDot" class="dot"></span>
+        <span id="mqttText">Connecting...</span>
+      </div>
+      <div class="pill">
+        <span id="botsCount">0 bots online</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="col">
+      <!-- Dispatch Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Dispatch Job</h2>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="pickupSelect">Pickup</label>
+            <select id="pickupSelect">
+              <option value="0,1">item a (0, 1)</option>
+              <option value="0,5">item b (0, 5)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dropSelect">Dropoff</label>
+            <select id="dropSelect">
+              <option value="4,1">zone 1 (4, 1)</option>
+              <option value="4,3">zone 2 (4, 3)</option>
+              <option value="4,5">zone 3 (4, 5)</option>
+            </select>
+          </div>
+          <div style="align-self: flex-end;">
+            <button id="sendSelectBtn">Send Job</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 12px;">
+          <div class="field">
+            <label for="cmdInput">Or type a command</label>
+            <input id="cmdInput" type="text" placeholder="send item a to zone 3" />
+          </div>
+          <div style="align-self: flex-end;">
+            <button id="sendCmdBtn" class="secondary">Run</button>
+          </div>
+        </div>
+
+        <div id="dispatchFeedback" class="feedback"></div>
+      </section>
+
+      <!-- Map Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Warehouse Grid</h2>
+        </div>
+        <div class="map-wrap">
+          <svg id="gridMap" viewBox="0 0 360 440"></svg>
+        </div>
+        <div class="legend">
+          <span><i class="swatch" style="background:#f59e0b"></i> Charger (0,0)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i> Item Pickup</span>
+          <span><i class="swatch" style="background:#38bdf8"></i> Drop Zone</span>
+          <span><i class="swatch" style="background:#22c55e"></i> Idle Bot</span>
+          <span><i class="swatch" style="background:#0ea5e9"></i> Busy Bot</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <!-- Bots Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Bot Fleet</h2>
+        </div>
+        <div id="botsContainer" class="bots-grid">
+          <div class="empty">Waiting for bot heartbeats on <code>warehouse/bot_status/+</code>...</div>
+        </div>
+      </section>
+
+      <!-- Jobs Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Jobs</h2>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Route</th>
+                <th>Bot</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="jobsBody">
+              <tr><td colspan="4" class="empty">No jobs sent yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Event Log Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Event Log (filtered)</h2>
+          <button id="clearLogBtn" class="secondary sm">Clear</button>
+        </div>
+        <div id="logList" class="log-list">
+          <div class="empty">No events yet.</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const feedbackEl = document.getElementById("dispatchFeedback");
+    const cmdInput = document.getElementById("cmdInput");
+
+    function showFeedback(msg, ok) {
+      feedbackEl.textContent = msg;
+      feedbackEl.className = "feedback " + (ok ? "ok" : "err");
+    }
+
+    async function sendJob(payload) {
+      try {
+        const res = await fetch("/api/job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showFeedback(data.error || "Failed to send job", false);
+        } else {
+          const j = data.job;
+          showFeedback(`Sent Job #${j.job_id} (${j.px},${j.py}) -> (${j.dx},${j.dy})`, true);
+        }
+        refreshState();
+      } catch (e) {
+        showFeedback("Dashboard server unreachable", false);
+      }
+    }
+
+    document.getElementById("sendSelectBtn").addEventListener("click", () => {
+      const [px, py] = document.getElementById("pickupSelect").value.split(",").map(Number);
+      const [dx, dy] = document.getElementById("dropSelect").value.split(",").map(Number);
+      sendJob({ px, py, dx, dy });
+    });
+
+    document.getElementById("sendCmdBtn").addEventListener("click", () => {
+      if (!cmdInput.value.trim()) return;
+      sendJob({ command: cmdInput.value });
+      cmdInput.value = "";
+    });
+
+    cmdInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("sendCmdBtn").click();
+      }
+    });
+
+    document.getElementById("clearLogBtn").addEventListener("click", async () => {
+      await fetch("/api/events/clear", { method: "POST" });
+      refreshState();
+    });
+
+    function svgEl(tag, attrs = {}, text = null) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      if (text !== null) el.textContent = text;
+      return el;
+    }
+
+    function renderMap(state) {
+      const svg = document.getElementById("gridMap");
+      svg.innerHTML = "";
+
+      let maxX = 4, maxY = 7;
+      for (const [x, y] of Object.values(state.map || {})) {
+        if (x > maxX) maxX = x;
+        if (y > maxY) maxY = y;
+      }
+      for (const b of state.bots || []) {
+        if (b.x > maxX) maxX = b.x;
+        if (b.y > maxY) maxY = b.y;
+      }
+
+      const pad = 42;
+      const w = 360, h = 440;
+      const stepX = (w - pad * 2) / Math.max(1, maxX);
+      const stepY = (h - pad * 2) / Math.max(1, maxY);
+      const px = (x) => pad + x * stepX;
+      const py = (y) => pad + y * stepY;
+
+      // Grid lines
+      for (let x = 0; x <= maxX; x++) {
+        svg.appendChild(svgEl("line", {
+          x1: px(x), y1: py(0), x2: px(x), y2: py(maxY),
+          stroke: "#1e293b", "stroke-width": 2
+        }));
+        svg.appendChild(svgEl("text", {
+          x: px(x), y: 20, fill: "#64748b", "font-size": 11, "text-anchor": "middle"
+        }, String(x)));
+      }
+      for (let y = 0; y <= maxY; y++) {
+        svg.appendChild(svgEl("line", {
+          x1: px(0), y1: py(y), x2: px(maxX), y2: py(y),
+          stroke: "#1e293b", "stroke-width": 2
+        }));
+        svg.appendChild(svgEl("text", {
+          x: 16, y: py(y) + 4, fill: "#64748b", "font-size": 11, "text-anchor": "middle"
+        }, String(y)));
+      }
+
+      // Active job routes
+      for (const j of state.jobs || []) {
+        if (j.status !== "delivered") {
+          svg.appendChild(svgEl("line", {
+            x1: px(j.px), y1: py(j.py), x2: px(j.dx), y2: py(j.dy),
+            stroke: "#38bdf8", "stroke-width": 2, "stroke-dasharray": "5,4", opacity: 0.65
+          }));
+        }
+      }
+
+      // Charger
+      const [cx, cy] = state.charger || [0, 0];
+      svg.appendChild(svgEl("rect", {
+        x: px(cx) - 10, y: py(cy) - 10, width: 20, height: 20, rx: 4,
+        fill: "#f59e0b", opacity: 0.9
+      }));
+      svg.appendChild(svgEl("text", {
+        x: px(cx), y: py(cy) + 22, fill: "#fbbf24", "font-size": 10, "text-anchor": "middle"
+      }, "CHG"));
+
+      // Map nodes
+      for (const [name, coords] of Object.entries(state.map || {})) {
+        const [nx, ny] = coords;
+        const isZone = name.startsWith("zone");
+        const color = isZone ? "#38bdf8" : "#a78bfa";
+        svg.appendChild(svgEl("circle", {
+          cx: px(nx), cy: py(ny), r: 8, fill: color, opacity: 0.85
+        }));
+        svg.appendChild(svgEl("text", {
+          x: px(nx), y: py(ny) + 20, fill: "#cbd5e1", "font-size": 10, "text-anchor": "middle"
+        }, name));
+      }
+
+      // Bots
+      for (const b of state.bots || []) {
+        const fill = !b.online ? "#64748b"
+          : b.state === "busy" ? "#0ea5e9"
+          : b.state === "charging" ? "#f59e0b"
+          : "#22c55e";
+        const g = svgEl("g");
+        g.appendChild(svgEl("circle", {
+          cx: px(b.x), cy: py(b.y), r: 14,
+          fill, stroke: "#0f172a", "stroke-width": 2.5
+        }));
+        g.appendChild(svgEl("text", {
+          x: px(b.x), y: py(b.y) + 4, fill: "#0f172a",
+          "font-size": 11, "font-weight": "bold", "text-anchor": "middle"
+        }, `B${b.bot_id}`));
+        svg.appendChild(g);
+      }
+    }
+
+    function renderBots(bots) {
+      const container = document.getElementById("botsContainer");
+      if (!bots.length) {
+        container.innerHTML = '<div class="empty">Waiting for bot heartbeats on <code>warehouse/bot_status/+</code>...</div>';
+        return;
+      }
+      container.innerHTML = bots.map(b => {
+        const stateClass = b.online ? b.state : "offline";
+        const stateLabel = b.online ? b.state : `offline (${b.age_sec}s)`;
+        const battClass = b.battery <= 15 ? "crit" : b.battery <= 35 ? "warn" : "";
+        const jobTxt = b.job_id ? `Job #${b.job_id}` : "No active job";
+        return `
+          <div class="bot-card ${b.online ? "" : "offline"}">
+            <div class="bot-top">
+              <span class="bot-name">Bot ${b.bot_id}</span>
+              <span class="badge ${stateClass}">${stateLabel}</span>
+            </div>
+            <div class="bot-meta">
+              <span>Pos: (${b.x}, ${b.y})</span>
+              <span>${jobTxt}</span>
+            </div>
+            <div class="bot-meta" style="margin-bottom:4px;">
+              <span>Battery</span>
+              <span>${b.battery}%</span>
+            </div>
+            <div class="bar-bg">
+              <div class="bar-fill ${battClass}" style="width:${Math.max(0, Math.min(100, b.battery))}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderJobs(jobs) {
+      const tbody = document.getElementById("jobsBody");
+      if (!jobs.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty">No jobs sent yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = jobs.map(j => `
+        <tr>
+          <td>#${j.job_id}</td>
+          <td>${j.label}</td>
+          <td>${j.bot_id !== null ? "Bot " + j.bot_id : "—"}</td>
+          <td><span class="badge ${j.status}">${j.status.replace("_", " ")}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderEvents(events) {
+      const list = document.getElementById("logList");
+      if (!events.length) {
+        list.innerHTML = '<div class="empty">No events yet.</div>';
+        return;
+      }
+      list.innerHTML = events.map(ev => `
+        <div class="log-item">
+          <span class="log-time">${ev.time_str}</span>
+          <span class="log-kind kind-${ev.kind}">${ev.kind}</span>
+          <span>${ev.message}</span>
+        </div>
+      `).join("");
+    }
+
+    async function refreshState() {
+      try {
+        const res = await fetch("/api/state");
+        const state = await res.json();
+
+        const dot = document.getElementById("mqttDot");
+        const txt = document.getElementById("mqttText");
+        if (state.mqtt_connected) {
+          dot.className = "dot ok";
+          txt.textContent = `MQTT Connected (${state.broker})`;
+        } else {
+          dot.className = "dot bad";
+          txt.textContent = `MQTT Disconnected (${state.broker})`;
+        }
+
+        const onlineCount = (state.bots || []).filter(b => b.online).length;
+        document.getElementById("botsCount").textContent = `${onlineCount} bot${onlineCount === 1 ? "" : "s"} online`;
+
+        renderMap(state);
+        renderBots(state.bots || []);
+        renderJobs(state.jobs || []);
+        renderEvents(state.events || []);
+      } catch (e) {
+        document.getElementById("mqttDot").className = "dot bad";
+        document.getElementById("mqttText").textContent = "Dashboard server offline";
+      }
+    }
+
+    refreshState();
+    setInterval(refreshState, 500);
+  </script>
+</body>
+</html>
