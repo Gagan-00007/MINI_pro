@@ -122,7 +122,7 @@
       margin-bottom: 4px;
     }
     .field { flex: 1; }
-    select, input[type="text"] {
+    select, input[type="text"], input[type="number"] {
       width: 100%;
       padding: 9px 10px;
       border-radius: 8px;
@@ -132,7 +132,7 @@
       font-size: 14px;
       outline: none;
     }
-    select:focus, input[type="text"]:focus {
+    select:focus, input[type="text"]:focus, input[type="number"]:focus {
       border-color: var(--accent);
     }
     button {
@@ -163,6 +163,23 @@
     }
     .feedback.ok { color: var(--green); }
     .feedback.err { color: var(--red); }
+
+    /* Manual D-pad */
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      max-width: 260px;
+      margin: 10px auto 4px;
+    }
+    .dpad button {
+      padding: 12px 8px;
+      font-size: 13px;
+    }
+    .dpad .stop-btn {
+      background: var(--red);
+      color: #fff;
+    }
 
     /* Grid map */
     .map-wrap {
@@ -345,6 +362,28 @@
 
         <div class="row" style="margin-top: 12px;">
           <div class="field">
+            <label for="pxInput">Pickup X</label>
+            <input id="pxInput" type="number" min="0" value="0" />
+          </div>
+          <div class="field">
+            <label for="pyInput">Pickup Y</label>
+            <input id="pyInput" type="number" min="0" value="1" />
+          </div>
+          <div class="field">
+            <label for="dxInput">Drop X</label>
+            <input id="dxInput" type="number" min="0" value="2" />
+          </div>
+          <div class="field">
+            <label for="dyInput">Drop Y</label>
+            <input id="dyInput" type="number" min="0" value="1" />
+          </div>
+          <div style="align-self: flex-end;">
+            <button id="sendCoordsBtn" class="secondary">Send Coords</button>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 12px;">
+          <div class="field">
             <label for="cmdInput">Or type a command</label>
             <input id="cmdInput" type="text" placeholder="send item a to zone 3" />
           </div>
@@ -354,6 +393,74 @@
         </div>
 
         <div id="dispatchFeedback" class="feedback"></div>
+      </section>
+
+      <!-- Manual Motor Test Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Manual Motor Test</h2>
+          <select id="manualBotSelect" style="width:auto; padding:4px 8px; font-size:12px;">
+            <option value="0">All Bots</option>
+          </select>
+        </div>
+        <div class="row" style="justify-content:center; gap:12px; margin-bottom:6px;">
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span style="font-size:12px; color:var(--muted);">F/B</span>
+            <input id="manualFbMsInput" type="number" min="50" max="10000" step="50" value="800" style="width:74px; padding:4px 6px; font-size:12px;" title="Forward/Backward duration (ms)" />
+            <span style="font-size:12px; color:var(--muted);">ms</span>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span style="font-size:12px; color:var(--muted);">L/R</span>
+            <input id="manualLrMsInput" type="number" min="50" max="10000" step="50" value="450" style="width:74px; padding:4px 6px; font-size:12px;" title="Left/Right duration (ms)" />
+            <span style="font-size:12px; color:var(--muted);">ms</span>
+          </div>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span style="font-size:12px; color:var(--muted);">Speed</span>
+            <input id="manualSpeedInput" type="number" min="80" max="255" step="25" value="255" style="width:68px; padding:4px 6px; font-size:12px;" title="Motor PWM speed (80-255)" />
+          </div>
+        </div>
+        <div class="dpad">
+          <div></div>
+          <button type="button" onclick="sendManual('F')">Forward (W)</button>
+          <div></div>
+          <button type="button" onclick="sendManual('L')">Left (A)</button>
+          <button type="button" class="stop-btn" onclick="sendManual('S')">Stop (Space)</button>
+          <button type="button" onclick="sendManual('R')">Right (D)</button>
+          <div></div>
+          <button type="button" onclick="sendManual('B')">Backward (S)</button>
+          <div></div>
+        </div>
+        <div id="manualFeedback" class="feedback">Keys: W/A/S/D move, Space stop, &uarr;/&darr; speed</div>
+      </section>
+
+      <!-- Grid Calibration Card -->
+      <section class="card">
+        <div class="card-header">
+          <h2 class="card-title">Learn Grid Step &amp; Turn</h2>
+        </div>
+        <div class="row">
+          <button id="holdStepBtn" type="button" style="flex:1; background:var(--purple); color:#0f172a;">Hold: Drive (0,0) &rarr; (0,1)</button>
+          <button type="button" class="secondary" onclick="sendCalibrate({action:'test_step'})">Test Step</button>
+        </div>
+        <div class="row">
+          <button id="holdTurnBtn" type="button" style="flex:1; background:var(--amber); color:#0f172a;">Hold: Turn 90&deg;</button>
+          <button type="button" class="secondary" onclick="sendCalibrate({action:'test_turn'})">Test 90&deg;</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <div class="field">
+            <label for="stepMsInput">Step (ms)</label>
+            <input id="stepMsInput" type="text" placeholder="800" />
+          </div>
+          <div class="field">
+            <label for="turnMsInput">Turn 90&deg; (ms)</label>
+            <input id="turnMsInput" type="text" placeholder="450" />
+          </div>
+          <div style="align-self:flex-end; display:flex; gap:6px;">
+            <button type="button" class="secondary" onclick="applyCalibInputs()">Save</button>
+            <button type="button" class="secondary" onclick="sendCalibrate({action:'set_pose', x:0, y:1, heading:0})">Reset (0,1)</button>
+          </div>
+        </div>
+        <div id="calibFeedback" class="feedback">Hold a button while the car moves 1 square or 90&deg;, then release to save.</div>
       </section>
 
       <!-- Map Card -->
@@ -422,7 +529,181 @@
 
   <script>
     const feedbackEl = document.getElementById("dispatchFeedback");
+    const manualFeedbackEl = document.getElementById("manualFeedback");
+    const calibFeedbackEl = document.getElementById("calibFeedback");
+    const manualBotSelect = document.getElementById("manualBotSelect");
     const cmdInput = document.getElementById("cmdInput");
+
+    async function sendCalibrate(payload) {
+      const botId = Number(manualBotSelect.value || 0);
+      try {
+        const res = await fetch("/api/calibrate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...payload, bot_id: botId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          calibFeedbackEl.textContent = data.error || "Calibration failed";
+          calibFeedbackEl.className = "feedback err";
+        } else {
+          calibFeedbackEl.textContent = `Sent ${payload.action} to ${botId ? "Bot " + botId : "All Bots"}`;
+          calibFeedbackEl.className = "feedback ok";
+        }
+      } catch (e) {
+        calibFeedbackEl.textContent = "Dashboard server unreachable";
+        calibFeedbackEl.className = "feedback err";
+      }
+    }
+
+    function applyCalibInputs() {
+      const stepVal = parseInt(document.getElementById("stepMsInput").value, 10);
+      const turnVal = parseInt(document.getElementById("turnMsInput").value, 10);
+      const payload = { action: "set" };
+      if (!isNaN(stepVal)) payload.step_ms = stepVal;
+      if (!isNaN(turnVal)) payload.turn_ms = turnVal;
+      sendCalibrate(payload);
+    }
+
+    function bindHoldButton(btnId, startAction, stopAction) {
+      const btn = document.getElementById(btnId);
+      let holding = false;
+      const start = (e) => {
+        e.preventDefault();
+        if (holding) return;
+        holding = true;
+        sendCalibrate({ action: startAction });
+      };
+      const stop = () => {
+        if (!holding) return;
+        holding = false;
+        sendCalibrate({ action: stopAction });
+      };
+      btn.addEventListener("pointerdown", start);
+      btn.addEventListener("pointerup", stop);
+      btn.addEventListener("pointercancel", stop);
+      btn.addEventListener("pointerleave", stop);
+    }
+    bindHoldButton("holdStepBtn", "start_forward", "stop_save_step");
+    bindHoldButton("holdTurnBtn", "start_turn", "stop_save_turn");
+
+    async function sendManual(cmd, overrideMs = null) {
+      const botId = Number(manualBotSelect.value || 0);
+      const isTurn = (cmd === "L" || cmd === "R");
+      const ms = overrideMs !== null
+        ? overrideMs
+        : (isTurn
+            ? (parseInt(document.getElementById("manualLrMsInput").value, 10) || 450)
+            : (parseInt(document.getElementById("manualFbMsInput").value, 10) || 800));
+      const speed = Math.max(80, Math.min(255, parseInt(document.getElementById("manualSpeedInput").value, 10) || 255));
+      const labels = {
+        F: "Forward", B: "Backward", L: "Left", R: "Right",
+        FL: "Forward-Left", FR: "Forward-Right", BL: "Backward-Left", BR: "Backward-Right",
+        S: "Stop", SPEED: "Speed"
+      };
+      try {
+        const res = await fetch("/api/manual", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ cmd, bot_id: botId, ms, speed }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          manualFeedbackEl.textContent = data.error || "Failed";
+          manualFeedbackEl.className = "feedback err";
+        } else if (cmd === "SPEED") {
+          manualFeedbackEl.textContent = `Speed set to ${speed}/255 for ${botId ? "Bot " + botId : "All Bots"}`;
+          manualFeedbackEl.className = "feedback ok";
+        } else {
+          manualFeedbackEl.textContent = `Sent ${labels[cmd]} (${ms}ms @ ${speed}) to ${botId ? "Bot " + botId : "All Bots"}`;
+          manualFeedbackEl.className = "feedback ok";
+        }
+      } catch (e) {
+        manualFeedbackEl.textContent = "Dashboard server unreachable";
+        manualFeedbackEl.className = "feedback err";
+      }
+    }
+
+    const heldKeys = new Set();
+    let activeCmd = "S";
+    let holdTimer = null;
+
+    function computeKeyCmd() {
+      const w = heldKeys.has("w");
+      const s = heldKeys.has("s");
+      const a = heldKeys.has("a");
+      const d = heldKeys.has("d");
+      if (w && !s) {
+        if (a && !d) return "FL";
+        if (d && !a) return "FR";
+        return "F";
+      }
+      if (s && !w) {
+        if (a && !d) return "BL";
+        if (d && !a) return "BR";
+        return "B";
+      }
+      if (a && !d) return "L";
+      if (d && !a) return "R";
+      return "S";
+    }
+
+    function updateKeyHold() {
+      const nextCmd = computeKeyCmd();
+      if (nextCmd === activeCmd) return;
+      activeCmd = nextCmd;
+      if (holdTimer) {
+        clearInterval(holdTimer);
+        holdTimer = null;
+      }
+      if (activeCmd === "S") {
+        sendManual("S");
+      } else {
+        sendManual(activeCmd, 1500);
+        holdTimer = setInterval(() => {
+          if (activeCmd !== "S") sendManual(activeCmd, 1500);
+        }, 500);
+      }
+    }
+
+    function stopKeyHold() {
+      heldKeys.clear();
+      updateKeyHold();
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.repeat) return;
+
+      const k = e.key.toLowerCase();
+      if (k === "w" || k === "s" || k === "a" || k === "d") {
+        e.preventDefault();
+        heldKeys.add(k);
+        updateKeyHold();
+      } else if (e.code === "Space") {
+        e.preventDefault();
+        stopKeyHold();
+        sendManual("S");
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const el = document.getElementById("manualSpeedInput");
+        const cur = parseInt(el.value, 10) || 255;
+        const next = Math.max(80, Math.min(255, cur + (e.key === "ArrowUp" ? 25 : -25)));
+        el.value = next;
+        sendManual("SPEED");
+      }
+    });
+
+    document.addEventListener("keyup", (e) => {
+      const k = e.key.toLowerCase();
+      if (heldKeys.has(k)) {
+        heldKeys.delete(k);
+        updateKeyHold();
+      }
+    });
+
+    window.addEventListener("blur", stopKeyHold);
 
     function showFeedback(msg, ok) {
       feedbackEl.textContent = msg;
@@ -452,6 +733,18 @@
     document.getElementById("sendSelectBtn").addEventListener("click", () => {
       const [px, py] = document.getElementById("pickupSelect").value.split(",").map(Number);
       const [dx, dy] = document.getElementById("dropSelect").value.split(",").map(Number);
+      sendJob({ px, py, dx, dy });
+    });
+
+    document.getElementById("sendCoordsBtn").addEventListener("click", () => {
+      const px = parseInt(document.getElementById("pxInput").value, 10);
+      const py = parseInt(document.getElementById("pyInput").value, 10);
+      const dx = parseInt(document.getElementById("dxInput").value, 10);
+      const dy = parseInt(document.getElementById("dyInput").value, 10);
+      if ([px, py, dx, dy].some(isNaN)) {
+        showFeedback("Enter valid integer coordinates", false);
+        return;
+      }
       sendJob({ px, py, dx, dy });
     });
 
@@ -593,6 +886,7 @@
               <span>Pos: (${b.x}, ${b.y})</span>
               <span>${jobTxt}</span>
             </div>
+            ${b.step_ms ? `<div class="bot-meta"><span>Step: ${b.step_ms}ms</span><span>Turn 90&deg;: ${b.turn_ms}ms</span></div>` : ""}
             <div class="bot-meta" style="margin-bottom:4px;">
               <span>Battery</span>
               <span>${b.battery}%</span>
@@ -653,6 +947,17 @@
 
         const onlineCount = (state.bots || []).filter(b => b.online).length;
         document.getElementById("botsCount").textContent = `${onlineCount} bot${onlineCount === 1 ? "" : "s"} online`;
+
+        // Keep bot dropdown synced without resetting selection
+        const prevVal = manualBotSelect.value;
+        const botIds = (state.bots || []).map(b => String(b.bot_id));
+        if (manualBotSelect.options.length - 1 !== botIds.length) {
+          manualBotSelect.innerHTML = '<option value="0">All Bots</option>' +
+            botIds.map(id => `<option value="${id}">Bot ${id}</option>`).join("");
+          if ([...manualBotSelect.options].some(o => o.value === prevVal)) {
+            manualBotSelect.value = prevVal;
+          }
+        }
 
         renderMap(state);
         renderBots(state.bots || []);

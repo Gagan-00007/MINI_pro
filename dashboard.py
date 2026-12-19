@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 import paho.mqtt.client as mqtt
 
-BROKER = "10.163.107.77"
+BROKER = "192.168.0.5"
 MQTT_PORT = 1883
 HTTP_HOST = "127.0.0.1"
 HTTP_PORT = 8080
@@ -121,6 +121,8 @@ def on_message(client, userdata, msg):
                     "state": data.get("state", "unknown"),
                     "last_seen": now,
                     "job_id": prev.get("job_id") if data.get("state") == "busy" else None,
+                    "step_ms": data.get("step_ms"),
+                    "turn_ms": data.get("turn_ms"),
                 }
 
         elif topic == "warehouse/jobs" and isinstance(data, dict):
@@ -296,6 +298,56 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send_json(503, {"error": err})
             else:
                 self._send_json(200, {"ok": True, "job": job})
+            return
+
+        if path == "/api/manual":
+            cmd = str(body.get("cmd", "")).strip().upper()
+            if cmd not in ("F", "B", "L", "R", "FL", "FR", "BL", "BR", "S", "SPEED"):
+                self._send_json(400, {"error": "Invalid manual cmd"})
+                return
+            try:
+                bot_id = int(body.get("bot_id", 0))
+            except (TypeError, ValueError):
+                bot_id = 0
+            try:
+                ms = max(50, min(10000, int(body.get("ms", 600))))
+            except (TypeError, ValueError):
+                ms = 600
+            try:
+                speed = max(0, min(255, int(body.get("speed", 255))))
+            except (TypeError, ValueError):
+                speed = 255
+            with state_lock:
+                if not mqtt_connected:
+                    self._send_json(503, {"error": "Not connected to MQTT broker"})
+                    return
+                if cmd == "SPEED":
+                    add_event("SYSTEM", "warehouse/manual", f"Set speed: {speed}/255 (bot {bot_id or 'all'})")
+                else:
+                    add_event("SYSTEM", "warehouse/manual", f"Manual test: {cmd} {ms}ms @ {speed} (bot {bot_id or 'all'})")
+            mqtt_client.publish("warehouse/manual", json.dumps({"cmd": cmd, "bot_id": bot_id, "ms": ms, "speed": speed}), qos=1)
+            self._send_json(200, {"ok": True, "cmd": cmd, "bot_id": bot_id, "ms": ms, "speed": speed})
+            return
+
+        if path == "/api/calibrate":
+            action = str(body.get("action", "")).strip()
+            if not action:
+                self._send_json(400, {"error": "Missing action"})
+                return
+            try:
+                bot_id = int(body.get("bot_id", 0))
+            except (TypeError, ValueError):
+                bot_id = 0
+            payload = dict(body)
+            payload["bot_id"] = bot_id
+            with state_lock:
+                if not mqtt_connected:
+                    self._send_json(503, {"error": "Not connected to MQTT broker"})
+                    return
+                if not action.startswith("start_"):
+                    add_event("SYSTEM", "warehouse/calibrate", f"Calibrate {action} (bot {bot_id or 'all'})")
+            mqtt_client.publish("warehouse/calibrate", json.dumps(payload), qos=1)
+            self._send_json(200, {"ok": True})
             return
 
         if path == "/api/events/clear":
