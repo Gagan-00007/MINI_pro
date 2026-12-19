@@ -1,0 +1,28 @@
+{
+  "items": {
+    "item a": [
+      0,
+      1
+    ],
+    "item b": [
+      0,
+      5
+    ]
+  },
+  "zones": {
+    "zone 1": [
+      4,
+      1
+    ],
+    "zone 2": [
+      4,
+      3
+    ],
+    "zone 3": [
+      4,
+      5
+    ]
+  },
+  "orders": [],
+  "source_file": "default"
+}

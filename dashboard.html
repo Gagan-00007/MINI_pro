@@ -26,6 +26,34 @@
       color: var(--text);
       line-height: 1.4;
     }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+    .auth-card h1 {
+      margin: 0 0 6px;
+      font-size: 20px;
+    }
+    .auth-card p {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
     header {
       display: flex;
       flex-wrap: wrap;
@@ -75,7 +103,7 @@
       margin: 0 auto;
       padding: 18px;
       display: grid;
-      grid-template-columns: 420px 1fr;
+      grid-template-columns: 430px 1fr;
       gap: 18px;
     }
     @media (max-width: 960px) {
@@ -96,6 +124,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       margin-bottom: 12px;
     }
     .card-title {
@@ -107,7 +136,6 @@
       margin: 0;
     }
 
-    /* Form controls */
     .row {
       display: flex;
       gap: 8px;
@@ -122,7 +150,7 @@
       margin-bottom: 4px;
     }
     .field { flex: 1; }
-    select, input[type="text"], input[type="number"] {
+    select, input[type="text"], input[type="password"], input[type="number"], input[type="file"] {
       width: 100%;
       padding: 9px 10px;
       border-radius: 8px;
@@ -132,7 +160,7 @@
       font-size: 14px;
       outline: none;
     }
-    select:focus, input[type="text"]:focus, input[type="number"]:focus {
+    select:focus, input:focus {
       border-color: var(--accent);
     }
     button {
@@ -151,6 +179,10 @@
       background: var(--panel-2);
       color: var(--text);
       border-color: var(--border);
+    }
+    button.ai-btn {
+      background: linear-gradient(135deg, #a78bfa, #38bdf8);
+      color: #0f172a;
     }
     button.sm {
       padding: 5px 10px;
@@ -269,7 +301,6 @@
     .bar-fill.warn { background: var(--amber); }
     .bar-fill.crit { background: var(--red); }
 
-    /* Tables & logs */
     table {
       width: 100%;
       border-collapse: collapse;
@@ -291,7 +322,7 @@
       overflow-y: auto;
     }
     .log-list {
-      max-height: 240px;
+      max-height: 220px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
@@ -315,219 +346,740 @@
     .kind-ALERT { color: var(--red); }
     .kind-SYSTEM { color: var(--amber); }
     .empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+
+    /* Voice AI Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 1000;
+    }
+    .modal {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+    }
+    .ai-chat {
+      max-height: 240px;
+      overflow-y: auto;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .msg-bubble {
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      max-width: 90%;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .msg-ai {
+      align-self: flex-start;
+      background: #172033;
+      border: 1px solid var(--border);
+    }
+    .pending-box {
+      background: rgba(167, 139, 250, 0.12);
+      border: 1px solid var(--purple);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mic-pulse {
+      animation: pulse 1.2s infinite;
+      background: var(--red) !important;
+      color: #fff !important;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">FEMRO Warehouse Control</div>
-    <div class="status-row">
-      <div class="pill">
-        <span id="mqttDot" class="dot"></span>
-        <span id="mqttText">Connecting...</span>
-      </div>
-      <div class="pill">
-        <span id="botsCount">0 bots online</span>
-      </div>
-    </div>
-  </header>
 
-  <main>
-    <div class="col">
-      <!-- Dispatch Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Dispatch Job</h2>
+  <!-- Login / Register Screen -->
+  <div id="authScreen" class="auth-wrap hidden">
+    <div class="auth-card">
+      <h1 id="authTitle">FEMRO Operator Login</h1>
+      <p id="authSubtitle">Sign in to access the warehouse dashboard, AI memory, and bots.</p>
+      <div class="row">
+        <div class="field">
+          <label for="authUser">Username</label>
+          <input id="authUser" type="text" placeholder="e.g. gagan" autocomplete="username" />
         </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label for="authPass">Password</label>
+          <input id="authPass" type="password" placeholder="Password" autocomplete="current-password" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button id="authSubmitBtn" style="flex:1;">Sign In</button>
+        <button id="authToggleBtn" type="button" class="secondary">Create Account</button>
+      </div>
+      <div id="authFeedback" class="feedback"></div>
+    </div>
+  </div>
 
-        <div class="row">
-          <div class="field">
-            <label for="pickupSelect">Pickup</label>
-            <select id="pickupSelect">
-              <option value="0,1">item a (0, 1)</option>
-              <option value="0,5">item b (0, 5)</option>
+  <!-- Main Dashboard -->
+  <div id="appRoot" class="hidden">
+    <header>
+      <div class="brand">FEMRO Warehouse Control</div>
+      <div class="status-row">
+        <button id="openAiBtn" class="ai-btn sm" type="button">AI Voice (Ctrl+A)</button>
+        <div class="pill">
+          <span id="mqttDot" class="dot"></span>
+          <span id="mqttText">Connecting...</span>
+        </div>
+        <div class="pill">
+          <span id="botsCount">0 bots online</span>
+        </div>
+        <div class="pill">
+          <span id="userBadge">User: —</span>
+        </div>
+        <button id="logoutBtn" class="secondary sm" type="button">Logout</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="col">
+        <!-- Dispatch Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Dispatch Job</h2>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label for="pickupSelect">Pickup</label>
+              <select id="pickupSelect"></select>
+            </div>
+            <div class="field">
+              <label for="dropSelect">Dropoff</label>
+              <select id="dropSelect"></select>
+            </div>
+            <div style="align-self: flex-end;">
+              <button id="sendSelectBtn">Send Job</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top: 12px;">
+            <div class="field">
+              <label for="pxInput">Pickup X</label>
+              <input id="pxInput" type="number" min="0" value="0" />
+            </div>
+            <div class="field">
+              <label for="pyInput">Pickup Y</label>
+              <input id="pyInput" type="number" min="0" value="1" />
+            </div>
+            <div class="field">
+              <label for="dxInput">Drop X</label>
+              <input id="dxInput" type="number" min="0" value="2" />
+            </div>
+            <div class="field">
+              <label for="dyInput">Drop Y</label>
+              <input id="dyInput" type="number" min="0" value="1" />
+            </div>
+            <div style="align-self: flex-end;">
+              <button id="sendCoordsBtn" class="secondary">Send Coords</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top: 12px;">
+            <div class="field">
+              <label for="cmdInput">Or type a command</label>
+              <input id="cmdInput" type="text" placeholder="send item a to zone 3" />
+            </div>
+            <div style="align-self: flex-end;">
+              <button id="sendCmdBtn" class="secondary">Run</button>
+            </div>
+          </div>
+
+          <div id="dispatchFeedback" class="feedback"></div>
+        </section>
+
+        <!-- Excel / CSV Data Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Warehouse Data (Excel / CSV)</h2>
+            <a href="/api/template" style="color:var(--accent); font-size:12px; text-decoration:none; font-weight:600;">Sample .xlsx</a>
+          </div>
+          <div class="row">
+            <div class="field">
+              <input id="fileInput" type="file" accept=".xlsx,.xlsm,.csv" />
+            </div>
+            <button id="uploadBtn" type="button">Upload</button>
+          </div>
+          <div id="uploadFeedback" class="feedback">Upload .xlsx or .csv with columns: name, type (item/zone), x, y</div>
+        </section>
+
+        <!-- Manual Motor Test Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Manual Motor Test</h2>
+            <select id="manualBotSelect" style="width:auto; padding:4px 8px; font-size:12px;">
+              <option value="0">All Bots</option>
             </select>
           </div>
-          <div class="field">
-            <label for="dropSelect">Dropoff</label>
-            <select id="dropSelect">
-              <option value="4,1">zone 1 (4, 1)</option>
-              <option value="4,3">zone 2 (4, 3)</option>
-              <option value="4,5">zone 3 (4, 5)</option>
-            </select>
+          <div class="row" style="justify-content:center; gap:12px; margin-bottom:6px; flex-wrap:wrap;">
+            <div style="display:flex; gap:5px; align-items:center;">
+              <span style="font-size:12px; color:var(--muted);">F/B</span>
+              <input id="manualFbMsInput" type="number" min="50" max="10000" step="50" value="800" style="width:74px; padding:4px 6px; font-size:12px;" />
+              <span style="font-size:12px; color:var(--muted);">ms</span>
+            </div>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <span style="font-size:12px; color:var(--muted);">L/R</span>
+              <input id="manualLrMsInput" type="number" min="50" max="10000" step="50" value="450" style="width:74px; padding:4px 6px; font-size:12px;" />
+              <span style="font-size:12px; color:var(--muted);">ms</span>
+            </div>
+            <div style="display:flex; gap:5px; align-items:center;">
+              <span style="font-size:12px; color:var(--muted);">Speed</span>
+              <input id="manualSpeedInput" type="number" min="80" max="255" step="25" value="255" style="width:68px; padding:4px 6px; font-size:12px;" />
+            </div>
           </div>
-          <div style="align-self: flex-end;">
-            <button id="sendSelectBtn">Send Job</button>
+          <div class="dpad">
+            <div></div>
+            <button type="button" onclick="sendManual('F')">Forward (W)</button>
+            <div></div>
+            <button type="button" onclick="sendManual('L')">Left (A)</button>
+            <button type="button" class="stop-btn" onclick="sendManual('S')">Stop (Space)</button>
+            <button type="button" onclick="sendManual('R')">Right (D)</button>
+            <div></div>
+            <button type="button" onclick="sendManual('B')">Backward (S)</button>
+            <div></div>
           </div>
-        </div>
+          <div id="manualFeedback" class="feedback">Hold W/A/S/D (or W+D / W+A for smooth turns), Space stop, &uarr;/&darr; speed</div>
+        </section>
 
-        <div class="row" style="margin-top: 12px;">
-          <div class="field">
-            <label for="pxInput">Pickup X</label>
-            <input id="pxInput" type="number" min="0" value="0" />
+        <!-- Grid Calibration Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Learn Grid Step &amp; Turn</h2>
           </div>
-          <div class="field">
-            <label for="pyInput">Pickup Y</label>
-            <input id="pyInput" type="number" min="0" value="1" />
+          <div class="row">
+            <button id="holdStepBtn" type="button" style="flex:1; background:var(--purple); color:#0f172a;">Hold: Drive (0,0) &rarr; (0,1)</button>
+            <button type="button" class="secondary" onclick="sendCalibrate({action:'test_step'})">Test Step</button>
           </div>
-          <div class="field">
-            <label for="dxInput">Drop X</label>
-            <input id="dxInput" type="number" min="0" value="2" />
+          <div class="row">
+            <button id="holdTurnBtn" type="button" style="flex:1; background:var(--amber); color:#0f172a;">Hold: Turn 90&deg;</button>
+            <button type="button" class="secondary" onclick="sendCalibrate({action:'test_turn'})">Test 90&deg;</button>
           </div>
-          <div class="field">
-            <label for="dyInput">Drop Y</label>
-            <input id="dyInput" type="number" min="0" value="1" />
+          <div class="row" style="margin-top:8px;">
+            <div class="field">
+              <label for="stepMsInput">Step (ms)</label>
+              <input id="stepMsInput" type="number" min="100" max="10000" placeholder="800" />
+            </div>
+            <div class="field">
+              <label for="turnMsInput">Turn 90&deg; (ms)</label>
+              <input id="turnMsInput" type="number" min="100" max="10000" placeholder="450" />
+            </div>
           </div>
-          <div style="align-self: flex-end;">
-            <button id="sendCoordsBtn" class="secondary">Send Coords</button>
+          <div class="row" style="margin-top:6px;">
+            <div class="field">
+              <label for="pickupWaitInput">Pickup Wait (ms)</label>
+              <input id="pickupWaitInput" type="number" min="0" max="30000" step="100" placeholder="1000" />
+            </div>
+            <div class="field">
+              <label for="dropWaitInput">Drop Wait (ms)</label>
+              <input id="dropWaitInput" type="number" min="0" max="30000" step="100" placeholder="1000" />
+            </div>
+            <div style="align-self:flex-end; display:flex; gap:6px;">
+              <button type="button" class="secondary" onclick="applyCalibInputs()">Save</button>
+              <button type="button" class="secondary" onclick="sendCalibrate({action:'set_pose', x:0, y:1, heading:0})">Reset (0,1)</button>
+            </div>
           </div>
-        </div>
+          <div id="calibFeedback" class="feedback">Hold a button while the car moves 1 square or 90&deg;, then release to save.</div>
+        </section>
+      </div>
 
-        <div class="row" style="margin-top: 12px;">
+      <div class="col">
+        <!-- Map Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Warehouse Grid</h2>
+          </div>
+          <div class="map-wrap">
+            <svg id="gridMap" viewBox="0 0 360 320"></svg>
+          </div>
+          <div class="legend">
+            <span><i class="swatch" style="background:#f59e0b"></i> Charger (0,0)</span>
+            <span><i class="swatch" style="background:#a78bfa"></i> Item Pickup</span>
+            <span><i class="swatch" style="background:#38bdf8"></i> Drop Zone</span>
+            <span><i class="swatch" style="background:#22c55e"></i> Idle Bot</span>
+            <span><i class="swatch" style="background:#0ea5e9"></i> Busy Bot</span>
+          </div>
+        </section>
+
+        <!-- Bots Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Bot Fleet</h2>
+          </div>
+          <div id="botsContainer" class="bots-grid">
+            <div class="empty">Waiting for bot heartbeats on <code>warehouse/bot_status/+</code>...</div>
+          </div>
+        </section>
+
+        <!-- Jobs Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Jobs &amp; History</h2>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>By</th>
+                  <th>Route</th>
+                  <th>Bot</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="jobsBody">
+                <tr><td colspan="5" class="empty">No jobs sent yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Event Log Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">Event Log (filtered)</h2>
+            <button id="clearLogBtn" class="secondary sm">Clear</button>
+          </div>
+          <div id="logList" class="log-list">
+            <div class="empty">No events yet.</div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Voice AI Assistant Modal -->
+  <div id="aiModal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="card-header">
+        <div>
+          <h2 id="aiModalTitle" class="card-title" style="color:var(--text);">FEMRO Voice AI Assistant</h2>
+          <div id="aiEngineLabel" style="font-size:11px; color:var(--muted); margin-top:2px;">IBM Granite / Offline Fuzzy</div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="toggleAiConfigBtn" type="button" class="secondary sm">IBM Key</button>
+          <button id="closeAiBtn" type="button" class="secondary sm">Close</button>
+        </div>
+      </div>
+
+      <!-- Optional IBM Granite Config Panel -->
+      <div id="aiConfigBox" class="hidden" style="background:var(--panel-2); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:10px;">
+        <div class="row">
           <div class="field">
-            <label for="cmdInput">Or type a command</label>
-            <input id="cmdInput" type="text" placeholder="send item a to zone 3" />
+            <label for="cfgApiKey">IBM Cloud API Key</label>
+            <input id="cfgApiKey" type="password" placeholder="Paste IBM API key" />
           </div>
-          <div style="align-self: flex-end;">
-            <button id="sendCmdBtn" class="secondary">Run</button>
+          <div class="field">
+            <label for="cfgProjectId">watsonx.ai Project ID</label>
+            <input id="cfgProjectId" type="text" placeholder="Project UUID" />
           </div>
-        </div>
-
-        <div id="dispatchFeedback" class="feedback"></div>
-      </section>
-
-      <!-- Manual Motor Test Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Manual Motor Test</h2>
-          <select id="manualBotSelect" style="width:auto; padding:4px 8px; font-size:12px;">
-            <option value="0">All Bots</option>
-          </select>
-        </div>
-        <div class="row" style="justify-content:center; gap:12px; margin-bottom:6px;">
-          <div style="display:flex; gap:5px; align-items:center;">
-            <span style="font-size:12px; color:var(--muted);">F/B</span>
-            <input id="manualFbMsInput" type="number" min="50" max="10000" step="50" value="800" style="width:74px; padding:4px 6px; font-size:12px;" title="Forward/Backward duration (ms)" />
-            <span style="font-size:12px; color:var(--muted);">ms</span>
-          </div>
-          <div style="display:flex; gap:5px; align-items:center;">
-            <span style="font-size:12px; color:var(--muted);">L/R</span>
-            <input id="manualLrMsInput" type="number" min="50" max="10000" step="50" value="450" style="width:74px; padding:4px 6px; font-size:12px;" title="Left/Right duration (ms)" />
-            <span style="font-size:12px; color:var(--muted);">ms</span>
-          </div>
-          <div style="display:flex; gap:5px; align-items:center;">
-            <span style="font-size:12px; color:var(--muted);">Speed</span>
-            <input id="manualSpeedInput" type="number" min="80" max="255" step="25" value="255" style="width:68px; padding:4px 6px; font-size:12px;" title="Motor PWM speed (80-255)" />
-          </div>
-        </div>
-        <div class="dpad">
-          <div></div>
-          <button type="button" onclick="sendManual('F')">Forward (W)</button>
-          <div></div>
-          <button type="button" onclick="sendManual('L')">Left (A)</button>
-          <button type="button" class="stop-btn" onclick="sendManual('S')">Stop (Space)</button>
-          <button type="button" onclick="sendManual('R')">Right (D)</button>
-          <div></div>
-          <button type="button" onclick="sendManual('B')">Backward (S)</button>
-          <div></div>
-        </div>
-        <div id="manualFeedback" class="feedback">Keys: W/A/S/D move, Space stop, &uarr;/&darr; speed</div>
-      </section>
-
-      <!-- Grid Calibration Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Learn Grid Step &amp; Turn</h2>
         </div>
         <div class="row">
-          <button id="holdStepBtn" type="button" style="flex:1; background:var(--purple); color:#0f172a;">Hold: Drive (0,0) &rarr; (0,1)</button>
-          <button type="button" class="secondary" onclick="sendCalibrate({action:'test_step'})">Test Step</button>
-        </div>
-        <div class="row">
-          <button id="holdTurnBtn" type="button" style="flex:1; background:var(--amber); color:#0f172a;">Hold: Turn 90&deg;</button>
-          <button type="button" class="secondary" onclick="sendCalibrate({action:'test_turn'})">Test 90&deg;</button>
-        </div>
-        <div class="row" style="margin-top:8px;">
           <div class="field">
-            <label for="stepMsInput">Step (ms)</label>
-            <input id="stepMsInput" type="text" placeholder="800" />
+            <label for="cfgUrl">Region URL</label>
+            <input id="cfgUrl" type="text" value="https://us-south.ml.cloud.ibm.com" />
           </div>
           <div class="field">
-            <label for="turnMsInput">Turn 90&deg; (ms)</label>
-            <input id="turnMsInput" type="text" placeholder="450" />
+            <label for="cfgModel">Granite Model ID</label>
+            <input id="cfgModel" type="text" value="ibm/granite-3-8b-instruct" />
           </div>
-          <div style="align-self:flex-end; display:flex; gap:6px;">
-            <button type="button" class="secondary" onclick="applyCalibInputs()">Save</button>
-            <button type="button" class="secondary" onclick="sendCalibrate({action:'set_pose', x:0, y:1, heading:0})">Reset (0,1)</button>
+          <div style="align-self:flex-end;">
+            <button id="saveAiConfigBtn" type="button" class="sm">Save</button>
           </div>
         </div>
-        <div id="calibFeedback" class="feedback">Hold a button while the car moves 1 square or 90&deg;, then release to save.</div>
-      </section>
+        <div id="cfgFeedback" class="feedback"></div>
+      </div>
 
-      <!-- Map Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Warehouse Grid</h2>
+      <div id="aiChat" class="ai-chat">
+        <div class="msg-bubble msg-ai">Press <b>Talk</b> (or <b>Ctrl+A</b>) and say e.g. <i>"Deliver apples to gate 2"</i> or <i>"Who sent the last job?"</i></div>
+      </div>
+
+      <div id="pendingJobBox" class="pending-box hidden">
+        <div id="pendingJobText" style="font-size:13px; font-weight:600;"></div>
+        <div style="display:flex; gap:6px;">
+          <button id="confirmJobBtn" type="button" class="sm">Proceed</button>
+          <button id="cancelJobBtn" type="button" class="secondary sm">Cancel</button>
         </div>
-        <div class="map-wrap">
-          <svg id="gridMap" viewBox="0 0 360 440"></svg>
-        </div>
-        <div class="legend">
-          <span><i class="swatch" style="background:#f59e0b"></i> Charger (0,0)</span>
-          <span><i class="swatch" style="background:#a78bfa"></i> Item Pickup</span>
-          <span><i class="swatch" style="background:#38bdf8"></i> Drop Zone</span>
-          <span><i class="swatch" style="background:#22c55e"></i> Idle Bot</span>
-          <span><i class="swatch" style="background:#0ea5e9"></i> Busy Bot</span>
-        </div>
-      </section>
+      </div>
+
+      <div class="row">
+        <button id="micBtn" type="button" class="ai-btn">Talk</button>
+        <input id="aiTextInput" type="text" placeholder="Or type a command for the AI..." />
+        <button id="aiSendBtn" type="button" class="secondary">Ask</button>
+      </div>
+      <div id="aiStatus" class="feedback"></div>
     </div>
-
-    <div class="col">
-      <!-- Bots Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Bot Fleet</h2>
-        </div>
-        <div id="botsContainer" class="bots-grid">
-          <div class="empty">Waiting for bot heartbeats on <code>warehouse/bot_status/+</code>...</div>
-        </div>
-      </section>
-
-      <!-- Jobs Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Jobs</h2>
-        </div>
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Route</th>
-                <th>Bot</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody id="jobsBody">
-              <tr><td colspan="4" class="empty">No jobs sent yet.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Event Log Card -->
-      <section class="card">
-        <div class="card-header">
-          <h2 class="card-title">Event Log (filtered)</h2>
-          <button id="clearLogBtn" class="secondary sm">Clear</button>
-        </div>
-        <div id="logList" class="log-list">
-          <div class="empty">No events yet.</div>
-        </div>
-      </section>
-    </div>
-  </main>
+  </div>
 
   <script>
+    let currentUser = null;
+    let isRegisterMode = false;
+    let pollTimer = null;
+    let lastWarehouseSig = "";
+    let lastMemorySig = "";
+    let pendingJob = null;
+
+    const authScreen = document.getElementById("authScreen");
+    const appRoot = document.getElementById("appRoot");
+    const authFeedback = document.getElementById("authFeedback");
+
+    async function checkAuth() {
+      const res = await fetch("/api/auth/me");
+      const data = await res.json();
+      if (data.authenticated) {
+        currentUser = data.username;
+        document.getElementById("userBadge").textContent = `User: ${currentUser}`;
+        authScreen.classList.add("hidden");
+        appRoot.classList.remove("hidden");
+        if (!pollTimer) {
+          refreshState();
+          pollTimer = setInterval(refreshState, 500);
+        }
+      } else {
+        currentUser = null;
+        if (!data.has_users) {
+          isRegisterMode = true;
+          updateAuthModeUI();
+        }
+        appRoot.classList.add("hidden");
+        authScreen.classList.remove("hidden");
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+      }
+    }
+
+    function updateAuthModeUI() {
+      document.getElementById("authTitle").textContent = isRegisterMode ? "Create FEMRO Account" : "FEMRO Operator Login";
+      document.getElementById("authSubmitBtn").textContent = isRegisterMode ? "Create & Sign In" : "Sign In";
+      document.getElementById("authToggleBtn").textContent = isRegisterMode ? "Back to Login" : "Create Account";
+      authFeedback.textContent = "";
+    }
+
+    document.getElementById("authToggleBtn").addEventListener("click", () => {
+      isRegisterMode = !isRegisterMode;
+      updateAuthModeUI();
+    });
+
+    async function submitAuth() {
+      const username = document.getElementById("authUser").value.trim();
+      const password = document.getElementById("authPass").value;
+      const endpoint = isRegisterMode ? "/api/register" : "/api/login";
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        authFeedback.textContent = data.error || "Authentication failed";
+        authFeedback.className = "feedback err";
+        return;
+      }
+      document.getElementById("authPass").value = "";
+      await checkAuth();
+    }
+
+    document.getElementById("authSubmitBtn").addEventListener("click", submitAuth);
+    document.getElementById("authPass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submitAuth();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/logout", { method: "POST" });
+      await checkAuth();
+    });
+
+    // ====== Warehouse Upload ======
+    document.getElementById("uploadBtn").addEventListener("click", () => {
+      const fileEl = document.getElementById("fileInput");
+      const fb = document.getElementById("uploadFeedback");
+      const file = fileEl.files && fileEl.files[0];
+      if (!file) {
+        fb.textContent = "Choose an .xlsx or .csv file first.";
+        fb.className = "feedback err";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const b64 = reader.result.split(",")[1];
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ filename: file.name, data_b64: b64 }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          fb.textContent = data.error || "Upload failed";
+          fb.className = "feedback err";
+        } else {
+          const w = data.warehouse;
+          fb.textContent = `Loaded ${file.name}: ${Object.keys(w.items).length} items, ${Object.keys(w.zones).length} zones, ${w.orders.length} orders.`;
+          fb.className = "feedback ok";
+          refreshState();
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // ====== Voice AI Assistant ======
+    const aiModal = document.getElementById("aiModal");
+    const aiChat = document.getElementById("aiChat");
+    const aiStatus = document.getElementById("aiStatus");
+    const micBtn = document.getElementById("micBtn");
+    const pendingJobBox = document.getElementById("pendingJobBox");
+    const pendingJobText = document.getElementById("pendingJobText");
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null;
+    let listeningForConfirm = false;
+
+    function speakText(text, onDone = null) {
+      if (!("speechSynthesis" in window)) {
+        if (onDone) onDone();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.03;
+      if (onDone) utter.onend = onDone;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function appendAiBubble(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg-bubble " + (role === "user" ? "msg-user" : "msg-ai");
+      div.textContent = text;
+      aiChat.appendChild(div);
+      aiChat.scrollTop = aiChat.scrollHeight;
+    }
+
+    function showPendingJob(job) {
+      pendingJob = job;
+      if (job) {
+        pendingJobText.textContent = `Confirm Job: ${job.label || ""} (${job.px},${job.py}) -> (${job.dx},${job.dy})`;
+        pendingJobBox.classList.remove("hidden");
+      } else {
+        pendingJobBox.classList.add("hidden");
+      }
+    }
+
+    async function confirmPendingJob() {
+      if (!pendingJob) return;
+      const jobToSend = pendingJob;
+      showPendingJob(null);
+      const res = await fetch("/api/job", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(jobToSend),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        const msg = `Job #${data.job.job_id} dispatched!`;
+        appendAiBubble("assistant", msg);
+        speakText(msg);
+      } else {
+        const msg = data.error || "Failed to dispatch job.";
+        appendAiBubble("assistant", msg);
+        speakText(msg);
+      }
+      refreshState();
+    }
+
+    document.getElementById("confirmJobBtn").addEventListener("click", confirmPendingJob);
+    document.getElementById("cancelJobBtn").addEventListener("click", () => {
+      showPendingJob(null);
+      appendAiBubble("assistant", "Cancelled.");
+      speakText("Cancelled.");
+    });
+
+    async function sendToAi(text) {
+      const t = text.trim();
+      if (!t) return;
+      const low = t.toLowerCase();
+
+      // Voice confirmation loop for pending job
+      if (pendingJob) {
+        if (/\b(proceed|yes|confirm|go|send it|do it|ok|okay)\b/.test(low)) {
+          appendAiBubble("user", t);
+          await confirmPendingJob();
+          return;
+        }
+        if (/\b(cancel|no|stop|abort|nevermind)\b/.test(low)) {
+          appendAiBubble("user", t);
+          showPendingJob(null);
+          appendAiBubble("assistant", "Job cancelled.");
+          speakText("Job cancelled.");
+          return;
+        }
+      }
+
+      appendAiBubble("user", t);
+      aiStatus.textContent = "Thinking...";
+      aiStatus.className = "feedback";
+
+      try {
+        const res = await fetch("/api/ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: t }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          aiStatus.textContent = data.error || "AI error";
+          aiStatus.className = "feedback err";
+          return;
+        }
+        if (data.ai_name) {
+          document.getElementById("aiModalTitle").textContent = `${data.ai_name} Voice AI Assistant`;
+        }
+        document.getElementById("aiEngineLabel").textContent = `Engine: ${data.engine || "unknown"}`;
+        aiStatus.textContent = "";
+        appendAiBubble("assistant", data.reply);
+
+        if (data.action === "propose_job" && data.job) {
+          data.job.command_text = t;
+          showPendingJob(data.job);
+          speakText(data.reply, () => {
+            // Automatically listen for "proceed" / "cancel"
+            startListening(true);
+          });
+        } else {
+          speakText(data.reply);
+        }
+        refreshState();
+      } catch (e) {
+        aiStatus.textContent = "Could not reach AI endpoint";
+        aiStatus.className = "feedback err";
+      }
+    }
+
+    function startListening(isConfirm = false) {
+      if (!SpeechRec) {
+        aiStatus.textContent = "Voice recognition requires Chrome or Edge. Type your command below.";
+        aiStatus.className = "feedback err";
+        return;
+      }
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+      }
+      listeningForConfirm = isConfirm;
+      recognition = new SpeechRec();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      micBtn.classList.add("mic-pulse");
+      micBtn.textContent = isConfirm ? "Say 'Proceed'..." : "Listening...";
+      aiStatus.textContent = isConfirm ? "Listening for 'Proceed' or 'Cancel'..." : "Speak your command...";
+      aiStatus.className = "feedback ok";
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        sendToAi(transcript);
+      };
+      recognition.onerror = (event) => {
+        aiStatus.textContent = `Mic error: ${event.error}`;
+        aiStatus.className = "feedback err";
+      };
+      recognition.onend = () => {
+        micBtn.classList.remove("mic-pulse");
+        micBtn.textContent = "Talk";
+        listeningForConfirm = false;
+      };
+      recognition.start();
+    }
+
+    function openAiModal(autoListen = false) {
+      aiModal.classList.remove("hidden");
+      if (autoListen) startListening(false);
+    }
+
+    document.getElementById("openAiBtn").addEventListener("click", () => openAiModal(true));
+    document.getElementById("closeAiBtn").addEventListener("click", () => {
+      aiModal.classList.add("hidden");
+      if (recognition) try { recognition.abort(); } catch (_) {}
+    });
+    micBtn.addEventListener("click", () => startListening(false));
+    document.getElementById("aiSendBtn").addEventListener("click", () => {
+      const inp = document.getElementById("aiTextInput");
+      sendToAi(inp.value);
+      inp.value = "";
+    });
+    document.getElementById("aiTextInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("aiSendBtn").click();
+    });
+
+    // IBM Granite Config UI
+    document.getElementById("toggleAiConfigBtn").addEventListener("click", async () => {
+      const box = document.getElementById("aiConfigBox");
+      box.classList.toggle("hidden");
+      if (!box.classList.contains("hidden")) {
+        const res = await fetch("/api/ai/config");
+        const cfg = await res.json();
+        document.getElementById("cfgProjectId").value = cfg.ibm_project_id || "";
+        document.getElementById("cfgUrl").value = cfg.ibm_url || "https://us-south.ml.cloud.ibm.com";
+        document.getElementById("cfgModel").value = cfg.ibm_model_id || "ibm/granite-3-8b-instruct";
+      }
+    });
+
+    document.getElementById("saveAiConfigBtn").addEventListener("click", async () => {
+      const fb = document.getElementById("cfgFeedback");
+      const res = await fetch("/api/ai/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ibm_api_key: document.getElementById("cfgApiKey").value,
+          ibm_project_id: document.getElementById("cfgProjectId").value,
+          ibm_url: document.getElementById("cfgUrl").value,
+          ibm_model_id: document.getElementById("cfgModel").value,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        fb.textContent = data.configured ? "IBM Granite credentials saved!" : "Saved (add API Key & Project ID to enable Granite).";
+        fb.className = "feedback ok";
+      } else {
+        fb.textContent = data.error || "Failed to save";
+        fb.className = "feedback err";
+      }
+    });
+
+    // ====== Existing Dashboard Controls ======
     const feedbackEl = document.getElementById("dispatchFeedback");
     const manualFeedbackEl = document.getElementById("manualFeedback");
     const calibFeedbackEl = document.getElementById("calibFeedback");
@@ -559,9 +1111,13 @@
     function applyCalibInputs() {
       const stepVal = parseInt(document.getElementById("stepMsInput").value, 10);
       const turnVal = parseInt(document.getElementById("turnMsInput").value, 10);
+      const pickupVal = parseInt(document.getElementById("pickupWaitInput").value, 10);
+      const dropVal = parseInt(document.getElementById("dropWaitInput").value, 10);
       const payload = { action: "set" };
       if (!isNaN(stepVal)) payload.step_ms = stepVal;
       if (!isNaN(turnVal)) payload.turn_ms = turnVal;
+      if (!isNaN(pickupVal)) payload.pickup_ms = pickupVal;
+      if (!isNaN(dropVal)) payload.drop_ms = dropVal;
       sendCalibrate(payload);
     }
 
@@ -672,8 +1228,22 @@
     }
 
     document.addEventListener("keydown", (e) => {
+      if (!currentUser) return;
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const inInput = (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT");
+
+      // Ctrl+A -> Voice AI Mode (when not typing inside an input)
+      if (e.ctrlKey && e.key.toLowerCase() === "a" && !inInput) {
+        e.preventDefault();
+        openAiModal(true);
+        return;
+      }
+      if (e.key === "Escape" && !aiModal.classList.contains("hidden")) {
+        document.getElementById("closeAiBtn").click();
+        return;
+      }
+
+      if (inInput || !aiModal.classList.contains("hidden")) return;
       if (e.repeat) return;
 
       const k = e.key.toLowerCase();
@@ -731,8 +1301,11 @@
     }
 
     document.getElementById("sendSelectBtn").addEventListener("click", () => {
-      const [px, py] = document.getElementById("pickupSelect").value.split(",").map(Number);
-      const [dx, dy] = document.getElementById("dropSelect").value.split(",").map(Number);
+      const pVal = document.getElementById("pickupSelect").value;
+      const dVal = document.getElementById("dropSelect").value;
+      if (!pVal || !dVal) return;
+      const [px, py] = pVal.split(",").map(Number);
+      const [dx, dy] = dVal.split(",").map(Number);
       sendJob({ px, py, dx, dy });
     });
 
@@ -755,9 +1328,7 @@
     });
 
     cmdInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        document.getElementById("sendCmdBtn").click();
-      }
+      if (e.key === "Enter") document.getElementById("sendCmdBtn").click();
     });
 
     document.getElementById("clearLogBtn").addEventListener("click", async () => {
@@ -786,14 +1357,13 @@
         if (b.y > maxY) maxY = b.y;
       }
 
-      const pad = 42;
-      const w = 360, h = 440;
+      const pad = 40;
+      const w = 360, h = 320;
       const stepX = (w - pad * 2) / Math.max(1, maxX);
       const stepY = (h - pad * 2) / Math.max(1, maxY);
       const px = (x) => pad + x * stepX;
       const py = (y) => pad + y * stepY;
 
-      // Grid lines
       for (let x = 0; x <= maxX; x++) {
         svg.appendChild(svgEl("line", {
           x1: px(x), y1: py(0), x2: px(x), y2: py(maxY),
@@ -813,7 +1383,6 @@
         }, String(y)));
       }
 
-      // Active job routes
       for (const j of state.jobs || []) {
         if (j.status !== "delivered") {
           svg.appendChild(svgEl("line", {
@@ -823,7 +1392,6 @@
         }
       }
 
-      // Charger
       const [cx, cy] = state.charger || [0, 0];
       svg.appendChild(svgEl("rect", {
         x: px(cx) - 10, y: py(cy) - 10, width: 20, height: 20, rx: 4,
@@ -833,20 +1401,19 @@
         x: px(cx), y: py(cy) + 22, fill: "#fbbf24", "font-size": 10, "text-anchor": "middle"
       }, "CHG"));
 
-      // Map nodes
-      for (const [name, coords] of Object.entries(state.map || {})) {
+      const items = (state.warehouse && state.warehouse.items) || {};
+      const zones = (state.warehouse && state.warehouse.zones) || {};
+      for (const [name, coords] of Object.entries(items)) {
         const [nx, ny] = coords;
-        const isZone = name.startsWith("zone");
-        const color = isZone ? "#38bdf8" : "#a78bfa";
-        svg.appendChild(svgEl("circle", {
-          cx: px(nx), cy: py(ny), r: 8, fill: color, opacity: 0.85
-        }));
-        svg.appendChild(svgEl("text", {
-          x: px(nx), y: py(ny) + 20, fill: "#cbd5e1", "font-size": 10, "text-anchor": "middle"
-        }, name));
+        svg.appendChild(svgEl("circle", { cx: px(nx), cy: py(ny), r: 8, fill: "#a78bfa", opacity: 0.85 }));
+        svg.appendChild(svgEl("text", { x: px(nx), y: py(ny) + 20, fill: "#cbd5e1", "font-size": 10, "text-anchor": "middle" }, name));
+      }
+      for (const [name, coords] of Object.entries(zones)) {
+        const [nx, ny] = coords;
+        svg.appendChild(svgEl("circle", { cx: px(nx), cy: py(ny), r: 8, fill: "#38bdf8", opacity: 0.85 }));
+        svg.appendChild(svgEl("text", { x: px(nx), y: py(ny) + 20, fill: "#cbd5e1", "font-size": 10, "text-anchor": "middle" }, name));
       }
 
-      // Bots
       for (const b of state.bots || []) {
         const fill = !b.online ? "#64748b"
           : b.state === "busy" ? "#0ea5e9"
@@ -863,6 +1430,22 @@
         }, `B${b.bot_id}`));
         svg.appendChild(g);
       }
+    }
+
+    function syncWarehouseDropdowns(warehouse) {
+      if (!warehouse) return;
+      const sig = JSON.stringify(warehouse);
+      if (sig === lastWarehouseSig) return;
+      lastWarehouseSig = sig;
+
+      const pickupSel = document.getElementById("pickupSelect");
+      const dropSel = document.getElementById("dropSelect");
+      pickupSel.innerHTML = Object.entries(warehouse.items || {})
+        .map(([name, c]) => `<option value="${c[0]},${c[1]}">${name} (${c[0]}, ${c[1]})</option>`)
+        .join("");
+      dropSel.innerHTML = Object.entries(warehouse.zones || {})
+        .map(([name, c]) => `<option value="${c[0]},${c[1]}">${name} (${c[0]}, ${c[1]})</option>`)
+        .join("");
     }
 
     function renderBots(bots) {
@@ -887,6 +1470,7 @@
               <span>${jobTxt}</span>
             </div>
             ${b.step_ms ? `<div class="bot-meta"><span>Step: ${b.step_ms}ms</span><span>Turn 90&deg;: ${b.turn_ms}ms</span></div>` : ""}
+            ${b.pickup_ms !== undefined && b.pickup_ms !== null ? `<div class="bot-meta"><span>Pickup Wait: ${b.pickup_ms}ms</span><span>Drop Wait: ${b.drop_ms}ms</span></div>` : ""}
             <div class="bot-meta" style="margin-bottom:4px;">
               <span>Battery</span>
               <span>${b.battery}%</span>
@@ -902,14 +1486,15 @@
     function renderJobs(jobs) {
       const tbody = document.getElementById("jobsBody");
       if (!jobs.length) {
-        tbody.innerHTML = '<tr><td colspan="4" class="empty">No jobs sent yet.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="empty">No jobs sent yet.</td></tr>';
         return;
       }
       tbody.innerHTML = jobs.map(j => `
         <tr>
           <td>#${j.job_id}</td>
+          <td>${j.requested_by || "system"}</td>
           <td>${j.label}</td>
-          <td>${j.bot_id !== null ? "Bot " + j.bot_id : "—"}</td>
+          <td>${j.bot_id !== null && j.bot_id !== undefined ? "Bot " + j.bot_id : "—"}</td>
           <td><span class="badge ${j.status}">${j.status.replace("_", " ")}</span></td>
         </tr>
       `).join("");
@@ -933,6 +1518,10 @@
     async function refreshState() {
       try {
         const res = await fetch("/api/state");
+        if (res.status === 401) {
+          checkAuth();
+          return;
+        }
         const state = await res.json();
 
         const dot = document.getElementById("mqttDot");
@@ -948,7 +1537,6 @@
         const onlineCount = (state.bots || []).filter(b => b.online).length;
         document.getElementById("botsCount").textContent = `${onlineCount} bot${onlineCount === 1 ? "" : "s"} online`;
 
-        // Keep bot dropdown synced without resetting selection
         const prevVal = manualBotSelect.value;
         const botIds = (state.bots || []).map(b => String(b.bot_id));
         if (manualBotSelect.options.length - 1 !== botIds.length) {
@@ -959,6 +1547,11 @@
           }
         }
 
+        if (state.ai_configured) {
+          document.getElementById("aiEngineLabel").textContent = "IBM Granite Connected";
+        }
+
+        syncWarehouseDropdowns(state.warehouse);
         renderMap(state);
         renderBots(state.bots || []);
         renderJobs(state.jobs || []);
@@ -969,8 +1562,7 @@
       }
     }
 
-    refreshState();
-    setInterval(refreshState, 500);
+    checkAuth();
   </script>
 </body>
 </html>
